@@ -8,7 +8,6 @@ class UserManager(BaseUserManager):
     def create_user(self, email, password=None, **extra_fields):
         if not email:
             raise ValueError("An email address is required.")
-
         email = self.normalize_email(email)
         user = self.model(email=email, **extra_fields)
         user.set_password(password)
@@ -66,10 +65,7 @@ class EventManager(models.Manager):
     def under_50_or_web_dev(self):
         return (
             self.get_queryset()
-            .filter(
-                Q(price__lt=50.00)
-                | Q(category__slug="web-dev")
-            )
+            .filter(Q(price__lt=50.00) | Q(category__slug="web-dev"))
             .select_related("category", "organizer")
         )
 
@@ -100,11 +96,7 @@ class Event(models.Model):
         related_name="registered_events",
         blank=True,
     )
-    price = models.DecimalField(
-        max_digits=8,
-        decimal_places=2,
-        default=0,
-    )
+    price = models.DecimalField(max_digits=8, decimal_places=2, default=0)
     max_capacity = models.PositiveIntegerField(default=100)
     is_active = models.BooleanField(default=True)
     location = models.CharField(max_length=255, blank=True)

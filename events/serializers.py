@@ -19,14 +19,8 @@ class CategorySerializer(serializers.ModelSerializer):
 
 
 class EventSerializer(serializers.ModelSerializer):
-    category_detail = CategorySerializer(
-        source="category",
-        read_only=True,
-    )
-    organizer_detail = UserSerializer(
-        source="organizer",
-        read_only=True,
-    )
+    category_detail = CategorySerializer(source="category", read_only=True)
+    organizer_detail = UserSerializer(source="organizer", read_only=True)
     attendee_count = serializers.SerializerMethodField()
 
     class Meta:
@@ -72,3 +66,4 @@ class EventSerializer(serializers.ModelSerializer):
                 "Maximum capacity must be at least 1."
             )
         return value
+    

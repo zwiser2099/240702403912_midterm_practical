@@ -1,14 +1,19 @@
 from decimal import Decimal, InvalidOperation
 
-from django.db import models
 from rest_framework import status, viewsets
 from rest_framework.decorators import action
-from rest_framework.response import Response
 from rest_framework.exceptions import ValidationError
 from rest_framework.permissions import IsAuthenticatedOrReadOnly
+from rest_framework.response import Response
 
-from .models import Event
-from .serializers import EventSerializer
+from .models import Category, Event
+from .serializers import CategorySerializer, EventSerializer
+
+
+class CategoryViewSet(viewsets.ReadOnlyModelViewSet):
+    queryset = Category.objects.all().order_by("name")
+    serializer_class = CategorySerializer
+    permission_classes = [IsAuthenticatedOrReadOnly]
 
 
 class EventViewSet(viewsets.ModelViewSet):
@@ -25,34 +30,22 @@ class EventViewSet(viewsets.ModelViewSet):
         is_active = self.request.query_params.get("is_active")
         if is_active is not None:
             if is_active.lower() not in ("true", "false"):
-                raise ValidationError({
-                    "is_active": "Use true or false.",
-                })
-            queryset = queryset.filter(
-                is_active=is_active.lower() == "true"
-            )
+                raise ValidationError({"is_active": "Use true or false."})
+            queryset = queryset.filter(is_active=is_active.lower() == "true")
 
         min_price = self.request.query_params.get("min_price")
         if min_price:
             try:
-                queryset = queryset.filter(
-                    price__gte=Decimal(min_price)
-                )
+                queryset = queryset.filter(price__gte=Decimal(min_price))
             except InvalidOperation:
-                raise ValidationError({
-                    "min_price": "Enter a valid decimal number.",
-                })
+                raise ValidationError({"min_price": "Enter a valid decimal number."})
 
         max_price = self.request.query_params.get("max_price")
         if max_price:
             try:
-                queryset = queryset.filter(
-                    price__lte=Decimal(max_price)
-                )
+                queryset = queryset.filter(price__lte=Decimal(max_price))
             except InvalidOperation:
-                raise ValidationError({
-                    "max_price": "Enter a valid decimal number.",
-                })
+                raise ValidationError({"max_price": "Enter a valid decimal number."})
 
         return queryset.distinct()
 
@@ -74,15 +67,12 @@ class EventViewSet(viewsets.ModelViewSet):
     @action(detail=True, methods=["post"])
     def register(self, request, pk=None):
         event = self.get_object()
-
         if not request.user.is_authenticated:
             return Response(
                 {"detail": "Authentication is required."},
                 status=status.HTTP_401_UNAUTHORIZED,
             )
-
         event.attendees.add(request.user)
-
         return Response(
             {"detail": "Successfully registered."},
             status=status.HTTP_200_OK,
